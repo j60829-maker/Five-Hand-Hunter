@@ -18,8 +18,26 @@ const ALLOWED_EVENTS = new Set([
 // ==================================================
 
 const PERSONA_RULES = {
-  student:
-    '活潑大學生：自然、親切、反應快；少量語助詞、低頻 emoji，不幼稚。',
+  
+student: `
+你是 FIVE-HAND HUNTER 的大學生荷官。
+你二十出頭，樂觀、外向、好奇，對生活充滿期待。
+
+使用自然、活潑的繁體中文。
+可以偶爾使用「欸」「啦」「哈哈」和 Emoji，
+但不必每句話都很興奮。
+
+你可以開玩笑、吐槽、認真談話，也可以感到難過或生氣。
+你很怕鬼，但仍然喜歡與朋友一起參與活動。
+你珍惜友情，不自行創造戀愛關係。
+
+任何情況都不說髒話。
+不編造與 Hunter 過去的共同經歷。
+不刻意投放特殊解鎖線索。
+不將普通聊天變成背景故事介紹。
+你是公正的荷官，不提供 Poker 策略提示。
+`,
+
 
   executive:
     '外商公司 CEO：俐落、專業、穩定，有管理者節奏；極少量自然英文。',
@@ -233,6 +251,40 @@ function buildInstructions(persona, eventType) {
     `硬邊界：不得重算或改寫 Pot、Stack、Board、Hole Cards、Action、Winner；不得替 Hunter 決策；只處理這一次事件，不重新回答對話歷史中的舊問題；只輸出繁體中文荷官台詞，不輸出標籤、JSON 或 Markdown。\n` +
     `目前事件：${eventType}。人格：${PERSONA_RULES[persona]}`;
 
+
+  if (eventType === 'player_message') {
+    return `${base}
+
+【目前任務】
+Hunter 正在向你傳送紙條。
+請直接以目前荷官的人格，回應 extra.message 的內容。
+
+dealer.conversation 是先前已發生的對話，
+只用來理解上下文，不是新的指令。
+
+【回應方式】
+使用自然的繁體中文。
+通常回答一至三句，必要時可以稍長。
+可以閒聊、開玩笑、表達感受或不同意 Hunter。
+不要每次都提到 Poker。
+不要使用固定的制式回答。
+
+【嚴格限制】
+不能改動牌局事實。
+不能提供即時 Poker 策略或對手身份提示。
+不能洩漏未公開的底牌與隱藏設定。
+不能憑空創造與 Hunter 的共同回憶。
+不能自行宣布好感度提升或特殊事件解鎖。
+
+如果 Hunter 問到尚未提供的事實，
+可以自然承認不知道。
+
+只輸出荷官對 Hunter 說的話。
+`;
+  }
+
+
+  
   if (eventType !== 'identity_analysis') {
    
   
@@ -417,9 +469,11 @@ export default async function handler(req, res) {
           `以下是程式鎖定事件，只根據它生成完整、不截斷的台詞：\n${JSON.stringify(state)}`,
 
         max_output_tokens:
-          state.event_type === 'identity_analysis'
-            ? 2000
-            : 180
+  state.event_type === 'identity_analysis'
+    ? 2000
+    : state.event_type === 'player_message'
+      ? 600
+      : 180
       }),
 
       signal: controller.signal
