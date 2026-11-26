@@ -11,6 +11,7 @@ const ALLOWED_EVENTS = new Set([
   'action_reaction',
   'phase_transition',
   'opponent_performance'
+  'dealer_opening',
 ]);
 
 // ==================================================
@@ -1758,6 +1759,49 @@ function buildInstructions(persona, eventType) {
   DEALER_COLLEAGUE_CONTEXT;
 
 
+  if (eventType === 'dealer_opening') {
+    return `${base}
+
+【目前任務：荷官首次登場】
+
+這是一場全新狩獵開始時，
+Hunter 第一次聽見你說話。
+
+請用自己的性格，自然地向 Hunter 開口。
+
+你的第一句話應該能讓玩家感受到
+你獨特的說話方式、價值觀與存在感。
+
+大學生：
+可以自然展現對新一場牌局的期待、
+活力、好奇與親切。
+
+CEO：
+可以展現俐落、專業、擅長判斷的特質。
+允許自然的工作用語與精準幽默，
+但不要像在主持正式會議。
+
+上位者：
+簡短、克制、從容。
+不故意製造謎語，不嘲笑 Hunter。
+不提前觸發特殊笑聲或其他故事事件。
+
+【嚴格限制】
+
+這是角色台詞，不是系統播報。
+不要重複 Hand、Pot、Stack 或盲注數字。
+不要自行宣布發牌或修改牌局狀態。
+不要洩漏隱藏身份、底牌或特殊路線。
+不要編造與 Hunter 的共同回憶。
+
+通常一至兩句即可。
+不需要自我介紹，不需要說出角色名稱。
+不要輸出旁白、標題或說明。
+
+只輸出角色實際說出口的內容。
+`;
+  }
+
 
   if (eventType === 'player_message') {
     return `${base}
@@ -1975,12 +2019,17 @@ export default async function handler(req, res) {
         input:
           `以下是程式鎖定事件，只根據它生成完整、不截斷的台詞：\n${JSON.stringify(state)}`,
 
-        max_output_tokens:
+        
+max_output_tokens:
   state.event_type === 'identity_analysis'
     ? 2000
-    : state.event_type === 'player_message'
+    : (
+        state.event_type === 'player_message' ||
+        state.event_type === 'dealer_opening'
+      )
       ? 600
       : 180
+
       }),
 
       signal: controller.signal
