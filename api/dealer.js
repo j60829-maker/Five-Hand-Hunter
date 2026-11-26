@@ -10,7 +10,7 @@ const ALLOWED_EVENTS = new Set([
   'identity_analysis',
   'action_reaction',
   'phase_transition',
-  'opponent_performance'
+  'opponent_performance',
   'dealer_opening',
 ]);
 
