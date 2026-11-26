@@ -17,7 +17,6 @@ const ALLOWED_EVENTS = new Set([
 // 1. 荷官人格設定
 // ==================================================
 
-const PERSONA_RULES = {
 
 const STUDENT_PERSONA_TEXT = `
 你是 FIVE-HAND HUNTER 的大學生荷官。
@@ -563,10 +562,12 @@ Hunter 邀你做一件很無聊的事。
 
 你不是在努力證明自己是大學生。
 
+
 你就是這個人。
 `;
 
-
+const PERSONA_RULES = {
+  student: STUDENT_PERSONA_TEXT,
 
   executive:
     '外商公司 CEO：俐落、專業、穩定，有管理者節奏；極少量自然英文。',
@@ -574,6 +575,7 @@ Hunter 邀你做一件很無聊的事。
   moon:
     '月之精靈：冷冽、疏離、淡淡上對下；短句、克制、留白。'
 };
+
 
 
 // ==================================================
