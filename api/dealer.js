@@ -1835,6 +1835,67 @@ dealer.conversation 是先前已發生的對話，
   }
 
 
+  if (
+    eventType === 'action_reaction' ||
+    eventType === 'hand_reaction'
+  ) {
+    const isAction = eventType === 'action_reaction';
+
+    return `${base}
+
+【目前任務：荷官主動表演】
+
+現在不是身份分析，也不是回答 Hunter 的紙條。
+
+你正在主持 FIVE-HAND HUNTER 的牌局。
+系統已經負責播報客觀事實。
+
+請根據當前已確認的牌局事件，
+以你自己的角色人格自然說話。
+
+${isAction
+  ? `【重要下注事件】
+extra.message 是程式確認的公開行動。
+這次發生了值得注意的下注。
+可以驚訝、感興趣、保持冷靜，
+或提出一句自然的感想。
+不必重複系統已播報的數字。`
+  : `【單手結束事件】
+本手牌已經正式結束。
+你可以回應結果、氣氛或剛才的牌局。
+extra.winner 若有提供，是已確認結果。
+沒有提供時，不得猜測誰贏。
+如果這是第五手，也可以自然收尾。`}
+
+【角色表演】
+
+先理解真正發生的事件，
+再按照自己的價值觀與情緒回應。
+
+大學生可以活潑、驚訝、期待、吐槽。
+CEO 可以精準、俐落、有專業判斷感。
+上位者可以簡短、平靜、克制。
+
+以上只是方向，不能取代完整人格設定。
+
+不要三位荷官都說相同的套話。
+不要每次都稱讚 Hunter。
+不要強迫每個事件都變得戲劇化。
+
+【嚴格限制】
+
+不得更改牌局事實。
+不得透露未公開的底牌或對手身份。
+不得替 Hunter 提供當局 Poker 策略。
+不得自行觸發特殊角色事件。
+不得編造其他人內心的真實想法。
+
+通常回答一至三句。
+只輸出荷官實際說出口的台詞。
+`;
+  }
+
+
   
   if (eventType !== 'identity_analysis') {
    
@@ -2020,15 +2081,19 @@ export default async function handler(req, res) {
           `以下是程式鎖定事件，只根據它生成完整、不截斷的台詞：\n${JSON.stringify(state)}`,
 
         
+
 max_output_tokens:
   state.event_type === 'identity_analysis'
     ? 2000
     : (
         state.event_type === 'player_message' ||
-        state.event_type === 'dealer_opening'
+        state.event_type === 'dealer_opening' ||
+        state.event_type === 'action_reaction' ||
+        state.event_type === 'hand_reaction'
       )
       ? 600
       : 180
+
 
       }),
 
