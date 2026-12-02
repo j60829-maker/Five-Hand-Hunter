@@ -1897,7 +1897,7 @@ CEO 可以精準、俐落、有專業判斷感。
 
 
   
-  if (eventType !== 'identity_analysis') {
+  if (eventType === 'identity_analysis') {
    
 return `${base}
 
