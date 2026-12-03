@@ -228,10 +228,17 @@ export default async function handler(req, res) {
 
   if (speakers.length === 0) return send(res, 200, { replies: [] });
 
+  // 兩人都接話時，荷官優先。
+  const orderedSpeakers = [...speakers].sort(
+    (a, b) =>
+      a === 'dealer' ? -1 :
+      b === 'dealer' ? 1 : 0
+  );
+
   const replies = [];
   const history = [...state.history];
   let failures = 0;
-  for (const speaker of speakers) {
+  for (const speaker of orderedSpeakers) {
     try {
       const line = speaker === 'dealer'
         ? await callExistingHandler(dealerHandler, dealerPayload(state, history))
