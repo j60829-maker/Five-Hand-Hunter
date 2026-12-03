@@ -33,6 +33,17 @@ export default async function handler(req,res){
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
     const upstream=await fetch(OPENAI_URL,{method:'POST',headers:{Authorization:`Bearer ${process.env.OPENAI_API_KEY}`,'Content-Type':'application/json'},body:JSON.stringify({model:process.env.OPENAI_MODEL||'gpt-5.6-luna',instructions:instructions(),input:`安全表演封包：\n${JSON.stringify(state)}`,max_output_tokens:300}),signal:controller.signal});
     clearTimeout(timer);const data=await upstream.json().catch(()=>({}));if(!upstream.ok)return send(res,502,{error:'openai_error'});
-    let text=extractText(data);if(!text||forbidden(text)||contradicts(state.locked_action,text))text=fallback(state);return send(res,200,{text});
+    let text=extractText(data);
+    const incomplete = data.status === 'incomplete' ||
+      data.incomplete_details?.reason === 'max_output_tokens';
+    if (incomplete) {
+      console.warn('Opponent generation incomplete:',
+        data.incomplete_details?.reason || 'unknown');
+    }
+    if (incomplete || !text || forbidden(text) ||
+        contradicts(state.locked_action,text)) {
+      text=fallback(state);
+    }
+    return send(res,200,{text});
   }catch(err){return send(res,504,{error:err?.name==='AbortError'?'openai_timeout':'opponent_endpoint_failure'});}
 }
