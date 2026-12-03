@@ -101,7 +101,7 @@ const DEALER_ROUTING_STYLE = {
 
 async function routeSpeakers(state) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 12000);
+  const timeout = setTimeout(() => controller.abort(), 9500);
   try {
     const response = await fetch(OPENAI_URL, {
       method: 'POST',
@@ -131,12 +131,20 @@ async function routeSpeakers(state) {
           history: state.history,
         }),
         text: { format: ROUTING_SCHEMA },
-        max_output_tokens: 350,
+        max_output_tokens: 650,
       }),
       signal: controller.signal,
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok || data.status === 'incomplete') {
+      console.warn('Public routing upstream detail:', {
+        httpStatus: response.status,
+        modelStatus: data.status ?? null,
+        incompleteReason:
+          data.incomplete_details?.reason ?? null,
+        errorType: data.error?.type ?? null,
+        errorCode: data.error?.code ?? null,
+      });
       throw new Error('routing_upstream_failed');
     }
     const parsed = JSON.parse(extractText(data));
@@ -221,9 +229,23 @@ export default async function handler(req, res) {
   let speakers;
   try {
     speakers = await routeSpeakers(state);
-  } catch (error) {
-    console.error('Public table routing failed:', error?.message || error);
-    return send(res, 502, { error: 'table_routing_failed' });
+  } catch (firstError) {
+    console.warn(
+      'Public routing first attempt failed:',
+      firstError?.message || firstError
+    );
+
+    try {
+      speakers = await routeSpeakers(state);
+    } catch (secondError) {
+      console.error(
+        'Public routing failed after retry:',
+        secondError?.message || secondError
+      );
+      return send(res, 502, {
+        error: 'table_routing_failed',
+      });
+    }
   }
 
   if (speakers.length === 0) return send(res, 200, { replies: [] });
