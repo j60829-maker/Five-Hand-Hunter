@@ -46,6 +46,9 @@ function normalize(body) {
   if (!message) return null;
   return {
     dealer_persona: body.dealer_persona,
+recipient: ['dealer', 'opponent', 'both'].includes(body.recipient)
+  ? body.recipient
+  : 'auto',
     message,
     performance: {
       openness: score(perf.openness),
@@ -100,6 +103,9 @@ const DEALER_ROUTING_STYLE = {
 };
 
 async function routeSpeakers(state) {
+  if (state.recipient === 'dealer') return ['dealer'];
+  if (state.recipient === 'opponent') return ['opponent'];
+  if (state.recipient === 'both') return ['dealer', 'opponent'];
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 9500);
   try {
@@ -116,7 +122,9 @@ async function routeSpeakers(state) {
           '場上只有 Hunter、當局荷官與一名對手。Hunter 的文字是所有人聽得到的公開發言。' +
           '根據對話、是否有明確稱呼、牌局氛圍及人物傾向，決定下一個開口的人。' +
           '可以只由荷官回答、只由對手回答、兩人先後回答，或都不回答。' +
-          '直接點名通常優先讓被點名者回答，但另外一人也能自然插話。' +
+          '明確指定對話對象時，只允許被指定者回答。' +
+          '提及其他角色的名字不代表邀請該角色回答。' +
+          '未指定對象時，才依照語意及情境決定誰開口。' +
           '避免每次都回答、避免固定搶話；最多兩人，每人只能回答一次。' +
           '荷官傾向：' + DEALER_ROUTING_STYLE[state.dealer_persona] +
           '對手話量：' + state.performance.talk_level +
@@ -179,6 +187,9 @@ async function callExistingHandler(handler, body) {
 }
 
 function messageWithPublicContext(state, speaker, history) {
+  if (state.recipient === speaker) {
+    return state.message;
+  }
   const other = speaker === 'dealer' ? 'opponent' : 'dealer';
   const lastOther = [...history].reverse().find(x => x.role === other);
   if (!lastOther) return state.message;
