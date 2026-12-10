@@ -50,6 +50,13 @@ recipient: ['dealer', 'opponent', 'both'].includes(body.recipient)
   ? body.recipient
   : 'auto',
     message,
+    dealer_memories: body.recipient !== 'opponent' && Array.isArray(body.dealer_memories)
+      ? body.dealer_memories
+          .filter(item => typeof item === 'string')
+          .slice(0, 6)
+          .map(item => item.slice(0, 300))
+          .filter(item => item.trim())
+      : [],
     performance: {
       openness: score(perf.openness),
       conscientiousness: score(perf.conscientiousness),
@@ -204,6 +211,7 @@ function dealerPayload(state, history) {
     event_type: 'player_message',
     dealer: {
       persona: state.dealer_persona,
+      memories: state.dealer_memories,
       conversation: history.filter(x => x.role === 'hunter' || x.role === 'dealer')
         .slice(-10),
     },
